@@ -155,3 +155,15 @@ copy boot\coldboot\ipl\ipl.bin X:\aipc-booter\main\ipl.bin
 For firmware `1.88`, copy `ddr_init_v1_88.bin` instead, and select the same
 firmware version in `menuconfig`. Enable `AIPC_IPL_SKIP_NAND_INIT` when you
 want the ESP32-S3 flow to mirror `usbboot_run.py --skip-nand-init`.
+<<<<<<< Updated upstream
+=======
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
+
+## Acknowledgements
+
+Thanks to catme0w and the `catme0w/aipc-os` project for guiding me through many of these mysteries.
+Much of this project's implementation is based on his `usbboot_run.py`, and his research made it possible to get this far.
+>>>>>>> Stashed changes
