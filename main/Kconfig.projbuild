@@ -1,0 +1,93 @@
+menu "AIPC booter"
+
+config AIPC_VBUS_ENABLE_GPIO
+    int "GPIO controlling external USB VBUS switch (-1 disables)"
+    default -1
+    help
+        GPIO connected to an external 5 V VBUS power switch enable pin.
+        ESP32-S3 USB Host mode needs real 5 V VBUS power for the target.
+
+config AIPC_VBUS_ENABLE_LEVEL
+    int "Active level for VBUS enable GPIO"
+    range 0 1
+    default 1
+
+config AIPC_UPLOAD_PAYLOAD
+    bool "Upload embedded payload after BootROM probe"
+    default n
+
+config AIPC_EXECUTE_AFTER_UPLOAD
+    bool "Execute embedded payload after upload"
+    depends on AIPC_UPLOAD_PAYLOAD
+    default n
+
+config AIPC_BOOT_AIPC_IPL
+    bool "Run aipc-os coldboot IPL flow"
+    default n
+    help
+        Run the same high-level flow as boot/coldboot/ipl/tools/usbboot_run.py:
+        upload/execute DDR init stub, optionally initialize NAND registers,
+        upload ipl.bin to DDR, then execute it.
+
+choice AIPC_FIRMWARE_VERSION
+    prompt "Target aipc-os firmware version"
+    depends on AIPC_BOOT_AIPC_IPL
+    default AIPC_FIRMWARE_1_58_2
+    help
+        Select the firmware argument to mirror from usbboot_run.py. The actual
+        DDR init bytes still come from the embedded main/ddr_init.bin file.
+
+config AIPC_FIRMWARE_1_58_2
+    bool "1.58.2"
+
+config AIPC_FIRMWARE_1_88
+    bool "1.88"
+
+endchoice
+
+config AIPC_PAYLOAD_ADDR
+    hex "Embedded payload load/execute address"
+    default 0x48000240
+    help
+        0x48000240 is the safe on-chip L2 SRAM address used by aipc-os.
+        Avoid 0x48000200..0x4800023F because EP3 RX DMA overwrites it.
+
+config AIPC_DDR_STUB_ADDR
+    hex "DDR init stub load/execute address"
+    depends on AIPC_BOOT_AIPC_IPL
+    default 0x48000240
+
+config AIPC_DDR_INIT_WAIT_MS
+    int "Delay before probing after DDR init EXECUTE"
+    depends on AIPC_BOOT_AIPC_IPL
+    default 100
+
+config AIPC_IPL_ADDR
+    hex "aipc-os IPL load/execute address"
+    depends on AIPC_BOOT_AIPC_IPL
+    default 0x30038000
+
+config AIPC_IPL_SKIP_NAND_INIT
+    bool "Skip NAND init pokes before IPL"
+    depends on AIPC_BOOT_AIPC_IPL
+    default n
+    help
+        Mirrors usbboot_run.py --skip-nand-init. When disabled, this firmware
+        sends the same v1.58.2 NAND init register pokes as usbboot_run.py.
+
+config AIPC_TRACE_USB_OUT
+    bool "Trace actual EP3 OUT transfers before USB Host submit"
+    default n
+    help
+        Log the bytes that this ESP32-S3 firmware places into each EP3 OUT
+        transfer before calling usb_host_transfer_submit().
+
+config AIPC_TRACE_USB_OUT_MAX_BYTES
+    int "Maximum bytes to trace from each EP3 OUT transfer (0 = all)"
+    depends on AIPC_TRACE_USB_OUT
+    default 512
+    help
+        Large payload uploads can produce a lot of log output. This limit is
+        per submitted transfer, not for the whole boot flow.
+
+endmenu
